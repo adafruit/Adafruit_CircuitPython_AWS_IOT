@@ -87,12 +87,14 @@ class MQTT_CLIENT:
         self.on_message = None
         self.on_subscribe = None
         self.on_unsubscribe = None
+        self.on_publish = None
         # Connect MiniMQTT callback handlers
         self.client.on_connect = self._on_connect_mqtt
         self.client.on_disconnect = self._on_disconnect_mqtt
         self.client.on_message = self._on_message_mqtt
         self.client.on_subscribe = self._on_subscribe_mqtt
         self.client.on_unsubscribe = self._on_unsubscribe_mqtt
+        self.client.on_publish = self._on_publish_mqtt
         self.connected_to_aws = False
 
     def __enter__(self) -> "MQTT_CLIENT":
@@ -124,6 +126,7 @@ class MQTT_CLIENT:
         self.on_message = None
         self.on_subscribe = None
         self.on_unsubscribe = None
+        self.on_publish = None
         self.client.deinit()
 
     def reconnect(self) -> None:
@@ -207,6 +210,17 @@ class MQTT_CLIENT:
         """
         if self.on_unsubscribe is not None:
             self.on_unsubscribe(self, user_data, topic, pid)
+
+    def _on_publish_mqtt(self, client: MQTT, user_data: str, topic: str, pid: int) -> None:
+        """Runs when the client calls on_publish.
+
+        :param ~MQTT.MQTT client: MiniMQTT client object.
+        :param str user_data: User data from broker
+        :param str topic: Desired MQTT topic.
+        :param int pid: Process ID.
+        """
+        if self.on_publish is not None:
+            self.on_publish(self, user_data, topic, pid)
 
     # MiniMQTT Network Control Flow
     def loop(self, timeout: float = 0) -> None:
